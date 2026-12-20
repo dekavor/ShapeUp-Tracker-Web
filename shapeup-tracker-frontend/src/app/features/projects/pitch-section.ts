@@ -1,22 +1,57 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { PITCH_PARTS, PITCH_TEXT_MAX, Pitch, Project } from '../../core/models/project';
+import {
+  PITCH_PARTS,
+  PITCH_TEXT_MAX,
+  Pitch,
+  PitchMove,
+  Project,
+  ProjectRole,
+  isPitchComplete,
+  pitchMoves,
+  pitchStatusInfo,
+} from '../../core/models/project';
 import { MarkdownText } from '../../shared/markdown-text';
+import { PitchStatusBadge } from '../../shared/pitch-status-badge';
 
 /** The Shape Up pitch of a project: read it, or write it part by part. Saving is left to the parent. */
 @Component({
   selector: 'app-pitch-section',
-  imports: [ReactiveFormsModule, MarkdownText],
+  imports: [ReactiveFormsModule, MarkdownText, PitchStatusBadge],
   template: `
     <div class="mb-3 flex items-center justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold">Pitch</h2>
+        <h2 class="flex items-center gap-2 text-lg font-semibold">
+          Pitch <app-pitch-status-badge [status]="project().pitchStatus" />
+        </h2>
         <p class="muted text-sm">Appetite: {{ project().appetiteWeeks }} {{ project().appetiteWeeks === 1 ? 'week' : 'weeks' }}</p>
       </div>
-      @if (!editing() && editable()) {
-        <button class="btn-primary" type="button" (click)="edit()">Edit pitch</button>
+      @if (!editing()) {
+        <div class="flex flex-wrap justify-end gap-2">
+          @if (editable() && shaping()) {
+            <button class="btn-secondary" type="button" (click)="edit()">Edit pitch</button>
+          }
+          @for (move of moves(); track move.to) {
+            <button
+              class="btn-primary"
+              type="button"
+              [disabled]="busy() || (move.to === 'PITCHED' && !complete())"
+              [title]="move.to === 'PITCHED' && !complete() ? 'Write all four parts first' : pitchStatusInfo(move.to).description"
+              (click)="moved.emit(move)"
+            >{{ move.action }}</button>
+          }
+        </div>
       }
     </div>
+    @if (!editing() && editable() && !shaping() && project().pitchStatus !== 'SHIPPED') {
+      <p class="muted mb-3 text-xs">
+        The pitch and appetite are frozen: they are what was pitched.
+        @if (canReshape()) { Move it back to shaping to change them. }
+      </p>
+    }
+    @if (!editing() && shaping() && moves().length > 0 && !complete()) {
+      <p class="muted mb-3 text-xs">Write all four parts to pitch it.</p>
+    }
 
     @if (editing()) {
       <form class="card space-y-3" [formGroup]="form" (ngSubmit)="submit()">
@@ -61,12 +96,22 @@ export class PitchSection {
   readonly busy = input(false);
   /** False for viewers: the pitch is read-only. */
   readonly editable = input(true);
+  /** Decides which lifecycle moves are offered (owners bet, shelve and ship). */
+  readonly role = input<ProjectRole | null>(null);
   readonly saved = output<Pitch>();
+  /** The user asked to move the pitch to another state. */
+  readonly moved = output<PitchMove>();
 
   /** Public so the parent can close the form once the pitch is stored. */
   readonly editing = signal(false);
 
   protected readonly max = PITCH_TEXT_MAX;
+  protected readonly pitchStatusInfo = pitchStatusInfo;
+  protected readonly shaping = computed(() => this.project().pitchStatus === 'SHAPING');
+  protected readonly complete = computed(() => isPitchComplete(this.project().pitch));
+  protected readonly moves = computed(() => pitchMoves(this.project().pitchStatus, this.role()));
+  /** A bet pitch cannot go back to shaping, so the page must not suggest it. */
+  protected readonly canReshape = computed(() => this.moves().some((move) => move.to === 'SHAPING'));
   protected readonly parts = PITCH_PARTS;
   protected readonly groups = [
     { title: 'Problem', parts: PITCH_PARTS.filter((p) => p.key === 'problem') },

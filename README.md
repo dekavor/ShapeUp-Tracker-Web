@@ -92,7 +92,7 @@ Access is decided per project, by its members (`project_members`):
 | --- | --- |
 | Viewer | Read everything and export it |
 | Editor | Also change the pitch, use cases, tasks and ADRs |
-| Owner | Also add and remove members, change roles and delete the project |
+| Owner | Also bet on, shelve and ship the pitch, add and remove members, change roles and delete the project |
 
 The creator of a project is its owner, and a project always keeps at least one owner. Owners add people by
 email in the **Members** tab; the person must have signed in once. Any member can leave. Projects you do not
@@ -107,6 +107,19 @@ users in the admin console (http://localhost:8180).
 
 Each project has a Shape Up pitch in its **Pitch** tab: problem, solution, rabbit holes and no-gos, next to the appetite.
 Every part is optional, and the tab shows how many are written. The exported document starts with the pitch.
+
+A pitch moves through a lifecycle, shown as a badge next to the project name:
+
+| State | Meaning | Next |
+| --- | --- | --- |
+| Shaping | Being written | Pitched (once all four parts are written) |
+| Pitched | Waiting for a decision | Bet, Shelved, or back to Shaping |
+| Bet | The team is building it | Shipped |
+| Shipped | Built and released | — |
+| Shelved | Not now | Shaping |
+
+Editors shape, pitch and withdraw; only owners bet, shelve and ship. The pitch and the appetite can only change
+while shaping, because they are what gets bet on. See [ADR-0002](docs/adr/0002-pitch-lifecycle-as-a-state-machine.md).
 
 ## Tags
 

@@ -5,7 +5,7 @@ import { blobErrorMessage, errorMessage } from '../../core/api/error-message';
 import { ExportFormat, ProjectsApi } from '../../core/api/projects.api';
 import { TasksApi } from '../../core/api/tasks.api';
 import { UseCasesApi } from '../../core/api/use-cases.api';
-import { Pitch, Project, ProjectInput, canEdit, canManage, roleLabel, writtenParts } from '../../core/models/project';
+import { Pitch, PitchMove, Project, ProjectInput, canEdit, canManage, roleLabel, writtenParts } from '../../core/models/project';
 import { Task, averageProgress, isCompleted } from '../../core/models/task';
 import { UseCase, UseCaseInput, useCaseLabel } from '../../core/models/use-case';
 import { Alert } from '../../shared/alert';
@@ -16,12 +16,13 @@ import { TaskHill } from '../../shared/task-hill';
 import { AdrSection } from '../adrs/adr-section';
 import { MemberSection } from '../members/member-section';
 import { UseCaseForm } from '../use-cases/use-case-form';
+import { PitchStatusBadge } from '../../shared/pitch-status-badge';
 import { PitchSection } from './pitch-section';
 import { ProjectForm } from './project-form';
 
 @Component({
   selector: 'app-project-detail-page',
-  imports: [RouterLink, RouterLinkActive, Alert, ProjectForm, UseCaseForm, TaskHill, ProgressBar, AdrSection, PitchSection, TagList, TagFilter, MemberSection],
+  imports: [RouterLink, RouterLinkActive, Alert, ProjectForm, UseCaseForm, TaskHill, ProgressBar, AdrSection, PitchSection, TagList, TagFilter, MemberSection, PitchStatusBadge],
   template: `
     <a class="text-sm text-accent hover:underline" routerLink="/projects">← Projects</a>
 
@@ -39,6 +40,7 @@ import { ProjectForm } from './project-form';
           <div>
             <h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold">
               {{ p.name }}
+              <app-pitch-status-badge [status]="p.pitchStatus" />
               @if (p.role !== 'OWNER') {
                 <span class="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-normal text-ink-2">{{ roleLabel(p.role) }}</span>
               }
@@ -94,7 +96,7 @@ import { ProjectForm } from './project-form';
       }
 
       <!-- Hidden instead of removed, so a half-written pitch survives a tab change -->
-      <app-pitch-section class="block" [hidden]="tab() !== 'pitch'" [project]="p" [editable]="canEdit(p.role)" [busy]="saving()" (saved)="savePitch($event)" />
+      <app-pitch-section class="block" [hidden]="tab() !== 'pitch'" [project]="p" [editable]="canEdit(p.role)" [role]="p.role" [busy]="saving()" (saved)="savePitch($event)" (moved)="movePitch($event)" />
 
       @if (tab() === 'use-cases') {
       <section>
@@ -250,6 +252,15 @@ export class ProjectDetailPage implements OnInit {
       this.project.set(updated);
       this.pitchSection()?.editing.set(false);
     });
+  }
+
+  protected movePitch(move: PitchMove) {
+    const project = this.project()!;
+    // Betting, shelving and shipping are decisions about the team's time, so ask before making them
+    if (move.ownerOnly && !confirm(`${move.action}: "${project.name}"?`)) {
+      return;
+    }
+    this.run(this.projects.changePitchStatus(project.id, move.to), (updated) => this.project.set(updated));
   }
 
   protected addUseCase(input: UseCaseInput) {

@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/api/error-message';
 import { ProjectsApi } from '../../core/api/projects.api';
 import { Project, ProjectInput, canManage, roleLabel } from '../../core/models/project';
+import { PitchStatusBadge } from '../../shared/pitch-status-badge';
 import { Alert } from '../../shared/alert';
 import { ProjectForm } from './project-form';
 
 @Component({
   selector: 'app-projects-page',
-  imports: [RouterLink, Alert, ProjectForm],
+  imports: [RouterLink, Alert, ProjectForm, PitchStatusBadge],
   template: `
     <h1 class="mb-4 text-2xl font-semibold">Projects</h1>
 
@@ -33,6 +34,7 @@ import { ProjectForm } from './project-form';
               <li class="card flex items-center justify-between">
                 <a class="font-medium text-accent hover:underline" [routerLink]="['/projects', project.id]">{{ project.name }}</a>
                 <span class="flex items-center gap-3">
+                  <app-pitch-status-badge [status]="project.pitchStatus" />
                   @if (project.role !== 'OWNER') {
                     <span class="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-2">{{ roleLabel(project.role) }}</span>
                   }

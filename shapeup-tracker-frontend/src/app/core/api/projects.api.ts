@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Pitch, Project, ProjectInput } from '../models/project';
+import { Pitch, PitchStatus, Project, ProjectInput } from '../models/project';
 import { API_BASE_URL } from './api-base-url';
 
 export type ExportFormat = 'pdf' | 'latex';
@@ -16,6 +16,7 @@ export abstract class ProjectsApi {
   abstract create(input: ProjectInput): Observable<Project>;
   abstract update(id: number, input: ProjectInput): Observable<Project>;
   abstract updatePitch(id: number, pitch: Pitch): Observable<Project>;
+  abstract changePitchStatus(id: number, status: PitchStatus): Observable<Project>;
   abstract delete(id: number): Observable<void>;
   /** The project's use cases as a document. */
   abstract export(id: number, format: ExportFormat): Observable<Blob>;
@@ -40,6 +41,9 @@ export class HttpProjectsApi extends ProjectsApi {
   }
   updatePitch(id: number, pitch: Pitch) {
     return this.http.put<Project>(`${this.url}/${id}/pitch`, pitch);
+  }
+  changePitchStatus(id: number, status: PitchStatus) {
+    return this.http.put<Project>(`${this.url}/${id}/pitch/status`, { status });
   }
   delete(id: number) {
     return this.http.delete<void>(`${this.url}/${id}`);

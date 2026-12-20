@@ -7,7 +7,10 @@ import com.mrp4sten.shapeup.framework.adapters.in.rest.api.ProjectsApi;
 import com.mrp4sten.shapeup.framework.adapters.in.rest.mapper.ProjectRestMapper;
 import com.mrp4sten.shapeup.framework.adapters.in.rest.model.CreateProjectRequest;
 import com.mrp4sten.shapeup.framework.adapters.in.rest.model.UpdateProjectRequest;
+import com.mrp4sten.shapeup.domain.exception.InvalidDataException;
+import com.mrp4sten.shapeup.domain.model.PitchStatus;
 import com.mrp4sten.shapeup.framework.adapters.in.rest.model.PitchBody;
+import com.mrp4sten.shapeup.framework.adapters.in.rest.model.PitchStatusRequest;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
@@ -54,6 +57,16 @@ public class ProjectController implements ProjectsApi {
         RequestBodies.require(request);
         return Response.ok(ProjectRestMapper.toResponse(
                 projects.updatePitch(id, ProjectRestMapper.toPitch(request)))).build();
+    }
+
+    @Override
+    public Response changePitchStatus(Integer id, PitchStatusRequest request) {
+        RequestBodies.require(request);
+        if (request.getStatus() == null) {
+            throw new InvalidDataException("status is required");
+        }
+        PitchStatus status = PitchStatus.valueOf(request.getStatus().name());
+        return Response.ok(ProjectRestMapper.toResponse(projects.changePitchStatus(id, status))).build();
     }
 
     @Override

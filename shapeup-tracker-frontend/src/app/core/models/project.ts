@@ -7,6 +7,50 @@ export interface Project {
   updatedAt: string;
   /** The signed-in user's role in this project. */
   role: ProjectRole;
+  pitchStatus: PitchStatus;
+}
+
+/**
+ * Where the pitch is in the Shape Up lifecycle. The backend decides which moves are allowed (409 otherwise);
+ * PITCH_MOVES mirrors it so the UI only offers those. Keep in sync with PitchStatus.java.
+ */
+export type PitchStatus = 'SHAPING' | 'PITCHED' | 'BET' | 'SHIPPED' | 'SHELVED';
+
+const PITCH_STATUS_INFO: Record<PitchStatus, { label: string; description: string; tone: string }> = {
+  SHAPING: { label: 'Shaping', description: 'The idea is being written', tone: 'border-line text-ink-2' },
+  PITCHED: { label: 'Pitched', description: 'Waiting for the betting table', tone: 'border-amber-500/50 text-amber-400' },
+  BET: { label: 'Bet', description: 'The team is building it', tone: 'border-accent/50 text-accent' },
+  SHIPPED: { label: 'Shipped', description: 'Built and released', tone: 'border-emerald-500/50 text-emerald-400' },
+  SHELVED: { label: 'Shelved', description: 'Not bet on for now; it can be shaped again', tone: 'border-line text-ink-3' },
+};
+
+export function pitchStatusInfo(status: PitchStatus) {
+  return PITCH_STATUS_INFO[status];
+}
+
+export interface PitchMove {
+  to: PitchStatus;
+  /** The button text, e.g. "Bet on it". */
+  action: string;
+  /** Betting, shelving and shipping decide where the team's time goes: owners only. */
+  ownerOnly: boolean;
+}
+
+const PITCH_MOVES: Record<PitchStatus, readonly PitchMove[]> = {
+  SHAPING: [{ to: 'PITCHED', action: 'Pitch it', ownerOnly: false }],
+  PITCHED: [
+    { to: 'BET', action: 'Bet on it', ownerOnly: true },
+    { to: 'SHELVED', action: 'Shelve', ownerOnly: true },
+    { to: 'SHAPING', action: 'Back to shaping', ownerOnly: false },
+  ],
+  BET: [{ to: 'SHIPPED', action: 'Mark as shipped', ownerOnly: true }],
+  SHIPPED: [],
+  SHELVED: [{ to: 'SHAPING', action: 'Shape again', ownerOnly: false }],
+};
+
+/** The moves this role may make from the given state. */
+export function pitchMoves(status: PitchStatus, role: ProjectRole | null | undefined): readonly PitchMove[] {
+  return PITCH_MOVES[status].filter((move) => (move.ownerOnly ? canManage(role) : canEdit(role)));
 }
 
 /**
@@ -53,6 +97,11 @@ export const PITCH_TEXT_MAX = 10_000;
 
 export function writtenParts(pitch: Pitch): number {
   return PITCH_PARTS.filter((part) => pitch[part.key].trim()).length;
+}
+
+/** Only a pitch with every part written can be pitched. */
+export function isPitchComplete(pitch: Pitch): boolean {
+  return writtenParts(pitch) === PITCH_PARTS.length;
 }
 
 /** What the API accepts when creating or replacing a project. */

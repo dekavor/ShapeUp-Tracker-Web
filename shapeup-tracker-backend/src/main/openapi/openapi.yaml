@@ -105,6 +105,8 @@ paths:
           $ref: "#/components/responses/ProjectNotFound"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
     delete:
       tags: [Projects]
       operationId: deleteProject
@@ -125,7 +127,7 @@ paths:
       tags: [Projects]
       operationId: updateProjectPitch
       summary: Replace the pitch of a project
-      description: Omitted or blank parts are cleared.
+      description: Omitted or blank parts are cleared. Only while the pitch is SHAPING (409 otherwise).
       requestBody:
         required: true
         content:
@@ -145,6 +147,41 @@ paths:
           $ref: "#/components/responses/ProjectNotFound"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /projects/{id}/pitch/status:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    put:
+      tags: [Projects]
+      operationId: changePitchStatus
+      summary: Move the pitch to another state of its lifecycle
+      description: >-
+        Allowed moves: SHAPING → PITCHED (all four pitch parts written), PITCHED → SHAPING | BET | SHELVED,
+        BET → SHIPPED, SHELVED → SHAPING. Editors may shape and pitch; only owners may bet, shelve or ship.
+        Any other move answers 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PitchStatusRequest"
+      responses:
+        "200":
+          description: The updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+        "400":
+          $ref: "#/components/responses/InvalidData"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProjectNotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /projects/{id}/export/latex:
     parameters:
@@ -727,7 +764,7 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
     Conflict:
-      description: The request clashes with the current state, e.g. it would leave the project without owners
+      description: The request clashes with the current state, e.g. it would leave the project without owners or change a pitch that is no longer being shaped
       content:
         application/json:
           schema:
@@ -809,7 +846,7 @@ components:
     ProjectResponse:
       type: object
       description: A stored project
-      required: [id, name, appetiteWeeks, pitch, createdAt, updatedAt, role]
+      required: [id, name, appetiteWeeks, pitch, createdAt, updatedAt, role, pitchStatus]
       properties:
         id:
           type: integer
@@ -833,6 +870,21 @@ components:
           format: date-time
         role:
           $ref: "#/components/schemas/MemberRole"
+        pitchStatus:
+          $ref: "#/components/schemas/PitchStatus"
+
+    PitchStatus:
+      type: string
+      enum: [SHAPING, PITCHED, BET, SHIPPED, SHELVED]
+      description: >-
+        Where the pitch is in the Shape Up lifecycle. The pitch and the appetite can only change while SHAPING.
+
+    PitchStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/PitchStatus"
 
     PitchBody:
       type: object

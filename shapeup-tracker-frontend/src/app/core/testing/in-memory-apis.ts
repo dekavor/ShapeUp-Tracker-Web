@@ -7,7 +7,7 @@ import { TasksApi } from '../api/tasks.api';
 import { UseCasesApi } from '../api/use-cases.api';
 import { Adr, AdrInput } from '../models/adr';
 import { Member, UserSummary } from '../models/member';
-import { Pitch, Project, ProjectInput, ProjectRole } from '../models/project';
+import { Pitch, PitchStatus, Project, ProjectInput, ProjectRole } from '../models/project';
 import { Task, TaskInput } from '../models/task';
 import { UseCase, UseCaseInput } from '../models/use-case';
 
@@ -39,7 +39,7 @@ export class InMemoryProjectsApi extends InMemory implements ProjectsApi {
 
   /** Stores a project with a chosen id and role, e.g. the project a use case under test belongs to. */
   seed(id: number, role: ProjectRole = 'OWNER', name = `Project ${id}`): Project {
-    const project: Project = { id, name, appetiteWeeks: 6, pitch: { problem: '', solution: '', rabbitHoles: '', noGos: '' }, createdAt: NOW, updatedAt: NOW, role };
+    const project: Project = { id, name, appetiteWeeks: 6, pitch: { problem: '', solution: '', rabbitHoles: '', noGos: '' }, createdAt: NOW, updatedAt: NOW, role, pitchStatus: 'SHAPING' };
     this.projects.push(project);
     return project;
   }
@@ -52,7 +52,7 @@ export class InMemoryProjectsApi extends InMemory implements ProjectsApi {
   }
   create(input: ProjectInput) {
     return this.respond(() => {
-      const project: Project = { id: this.nextId++, ...input, pitch: { problem: '', solution: '', rabbitHoles: '', noGos: '' }, createdAt: NOW, updatedAt: NOW, role: 'OWNER' };
+      const project: Project = { id: this.nextId++, ...input, pitch: { problem: '', solution: '', rabbitHoles: '', noGos: '' }, createdAt: NOW, updatedAt: NOW, role: 'OWNER', pitchStatus: 'SHAPING' };
       this.projects.push(project);
       return project;
     });
@@ -68,6 +68,13 @@ export class InMemoryProjectsApi extends InMemory implements ProjectsApi {
     return this.respond(() => {
       const index = this.projects.findIndex((p) => p.id === id);
       this.projects[index] = { ...this.projects[index], pitch };
+      return this.projects[index];
+    });
+  }
+  changePitchStatus(id: number, pitchStatus: PitchStatus) {
+    return this.respond(() => {
+      const index = this.projects.findIndex((p) => p.id === id);
+      this.projects[index] = { ...this.projects[index], pitchStatus };
       return this.projects[index];
     });
   }

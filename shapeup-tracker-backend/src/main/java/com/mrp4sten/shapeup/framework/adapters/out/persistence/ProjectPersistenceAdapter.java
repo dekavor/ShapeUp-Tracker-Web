@@ -33,6 +33,7 @@ public class ProjectPersistenceAdapter implements ProjectRepositoryPort {
         entity.setSolution(project.getPitch().solution());
         entity.setRabbitHoles(project.getPitch().rabbitHoles());
         entity.setNoGos(project.getPitch().noGos());
+        entity.setPitchStatus(project.getPitchStatus());
 
         if (project.getId() == null) {
             repository.persist(entity);
@@ -66,6 +67,7 @@ public class ProjectPersistenceAdapter implements ProjectRepositoryPort {
                 entity.getName(),
                 toWeeks(entity.getAppetite()),
                 new Pitch(entity.getProblem(), entity.getSolution(), entity.getRabbitHoles(), entity.getNoGos()),
+                entity.getPitchStatus(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());
     }

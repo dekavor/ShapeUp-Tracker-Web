@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mrp4sten.shapeup.domain.model.Pitch;
+import com.mrp4sten.shapeup.domain.model.PitchStatus;
 import com.mrp4sten.shapeup.domain.model.Adr;
 import com.mrp4sten.shapeup.domain.model.AdrStatus;
 import com.mrp4sten.shapeup.domain.model.Project;
@@ -21,7 +22,7 @@ class LatexReportRendererTest {
     private final LatexReportRenderer renderer = new LatexReportRenderer();
 
     private static Project project(String name) {
-        return Project.restore(1, name, 6, Pitch.EMPTY, Instant.EPOCH, Instant.EPOCH);
+        return Project.restore(1, name, 6, Pitch.EMPTY, PitchStatus.SHAPING, Instant.EPOCH, Instant.EPOCH);
     }
 
     @Test
@@ -91,7 +92,7 @@ class LatexReportRendererTest {
     @Test
     void startsWithThePitchAndMarksWhatIsMissing() {
         var pitch = new Pitch("Invoices are late", "", "- tax \\input{x}", "  ");
-        var project = Project.restore(1, "P", 6, pitch, Instant.EPOCH, Instant.EPOCH);
+        var project = Project.restore(1, "P", 6, pitch, PitchStatus.SHAPING, Instant.EPOCH, Instant.EPOCH);
 
         String latex = renderer.render(new ProjectReport(project, List.of(), List.of()));
 

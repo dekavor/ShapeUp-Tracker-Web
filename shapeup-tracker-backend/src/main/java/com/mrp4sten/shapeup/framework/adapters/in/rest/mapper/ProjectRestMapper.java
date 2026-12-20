@@ -21,7 +21,9 @@ public class ProjectRestMapper {
                 toBody(project.getPitch()),
                 project.getCreatedAt(),
                 project.getUpdatedAt(),
-                MemberRestMapper.toContract(projectWithRole.role()));
+                MemberRestMapper.toContract(projectWithRole.role()),
+                com.mrp4sten.shapeup.framework.adapters.in.rest.model.PitchStatus.fromValue(
+                        project.getPitchStatus().name()));
     }
 
     public static Pitch toPitch(PitchBody body) {

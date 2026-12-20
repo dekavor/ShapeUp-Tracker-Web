@@ -10,6 +10,7 @@ import com.mrp4sten.shapeup.application.ports.out.ProjectRepositoryPort;
 import com.mrp4sten.shapeup.domain.exception.ProjectNotFoundException;
 import com.mrp4sten.shapeup.domain.model.Permission;
 import com.mrp4sten.shapeup.domain.model.Pitch;
+import com.mrp4sten.shapeup.domain.model.PitchStatus;
 import com.mrp4sten.shapeup.domain.model.Project;
 import com.mrp4sten.shapeup.domain.model.ProjectRole;
 import com.mrp4sten.shapeup.domain.model.ProjectWithRole;
@@ -66,6 +67,14 @@ public class ProjectService implements ProjectUseCase {
     public ProjectWithRole updatePitch(Integer id, Pitch pitch) {
         ProjectWithRole current = load(id, Permission.EDIT);
         current.project().writePitch(pitch);
+        return new ProjectWithRole(repository.save(current.project()), current.role());
+    }
+
+    @Override
+    @Transactional
+    public ProjectWithRole changePitchStatus(Integer id, PitchStatus status) {
+        ProjectWithRole current = load(id, status.permissionToEnter());
+        current.project().moveTo(status);
         return new ProjectWithRole(repository.save(current.project()), current.role());
     }
 

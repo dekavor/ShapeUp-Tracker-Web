@@ -227,4 +227,69 @@ describe('ProjectDetailPage', () => {
     expect(el().textContent).toContain('Pay an invoice');
     expect(el().textContent).not.toContain('Refund');
   });
+
+  describe('pitch lifecycle', () => {
+    const buttons = () => [...el().querySelectorAll<HTMLButtonElement>('app-pitch-section button')];
+    const button = (text: string) => buttons().find((b) => b.textContent?.trim() === text);
+    const complete = { problem: 'P', solution: 'S', rabbitHoles: 'R', noGos: 'N' };
+
+    it('pitches only a complete pitch', async () => {
+      await render('1', 'pitch');
+      expect(el().querySelector('h1')?.textContent).toContain('Shaping');
+      expect(button('Pitch it')!.disabled).toBe(true);
+
+      projects.projects[0] = { ...projects.projects[0], pitch: complete };
+      await render('1', 'pitch');
+      button('Pitch it')!.click();
+      await fixture.whenStable();
+
+      expect(projects.projects[0].pitchStatus).toBe('PITCHED');
+      expect(el().querySelector('h1')?.textContent).toContain('Pitched');
+      expect(button('Edit pitch')).toBeUndefined();
+      expect(el().textContent).toContain('frozen');
+    });
+
+    it('suggests reshaping only when that move exists', async () => {
+      projects.projects[0] = { ...projects.projects[0], pitch: complete, pitchStatus: 'PITCHED' };
+      await render('1', 'pitch');
+      expect(el().textContent).toContain('Move it back to shaping');
+
+      projects.projects[0] = { ...projects.projects[0], pitchStatus: 'BET' };
+      await render('1', 'pitch');
+      expect(el().textContent).toContain('frozen');
+      expect(el().textContent).not.toContain('Move it back to shaping');
+    });
+
+    it('lets the owner bet after confirming', async () => {
+      projects.projects[0] = { ...projects.projects[0], pitch: complete, pitchStatus: 'PITCHED' };
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await render('1', 'pitch');
+
+      button('Bet on it')!.click();
+      await fixture.whenStable();
+      expect(projects.projects[0].pitchStatus).toBe('PITCHED');
+
+      confirm.mockReturnValue(true);
+      button('Bet on it')!.click();
+      await fixture.whenStable();
+      expect(projects.projects[0].pitchStatus).toBe('BET');
+      expect(button('Mark as shipped')).toBeDefined();
+    });
+
+    it('does not offer an editor the owner decisions', async () => {
+      projects.projects[0] = { ...projects.projects[0], role: 'EDITOR', pitch: complete, pitchStatus: 'PITCHED' };
+      await render('1', 'pitch');
+
+      expect(buttons().map((b) => b.textContent?.trim())).toEqual(['Back to shaping']);
+    });
+
+    it('freezes the appetite once pitched', async () => {
+      projects.projects[0] = { ...projects.projects[0], pitchStatus: 'BET' };
+      await render('1', 'use-cases');
+      [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Edit')!.click();
+      await fixture.whenStable();
+
+      expect(el().querySelector<HTMLInputElement>('[formControlName=appetiteWeeks]')!.disabled).toBe(true);
+    });
+  });
 });

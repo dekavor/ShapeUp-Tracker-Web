@@ -127,4 +127,48 @@ class ProjectRolesTest {
 
         given().when().get("/tasks/" + task).then().statusCode(200).body("assignee", nullValue());
     }
+
+    private static final String FULL_PITCH =
+            "{\"problem\":\"P\",\"solution\":\"S\",\"rabbitHoles\":\"R\",\"noGos\":\"N\"}";
+
+    private static void moveTo(int project, String status, int expected) {
+        given().contentType(ContentType.JSON).body("{\"status\":\"" + status + "\"}")
+                .when().put("/projects/" + project + "/pitch/status").then().statusCode(expected);
+    }
+
+    @Test
+    @TestSecurity(user = "editor-5")
+    void editorsShapeAndPitchButDoNotBet() {
+        TestData data = new TestData(dataSource);
+        int project = data.member(data.project("Lifecycle"), "owner-5", "OWNER");
+        data.member(project, "editor-5", "EDITOR");
+        String pitch = "/projects/" + project + "/pitch";
+
+        given().when().get("/projects/" + project).then().statusCode(200).body("pitchStatus", equalTo("SHAPING"));
+        moveTo(project, "PITCHED", 409); // nothing written yet
+        given().contentType(ContentType.JSON).body(FULL_PITCH).when().put(pitch).then().statusCode(200);
+        given().contentType(ContentType.JSON).body("{}")
+                .when().put(pitch + "/status").then().statusCode(400);
+
+        moveTo(project, "PITCHED", 200);
+        given().contentType(ContentType.JSON).body(FULL_PITCH).when().put(pitch).then().statusCode(409);
+        moveTo(project, "BET", 403);
+        moveTo(project, "SHAPING", 200);
+    }
+
+    @Test
+    @TestSecurity(user = "owner-6")
+    void ownersBetAndShip() {
+        TestData data = new TestData(dataSource);
+        int project = data.member(data.project("Lifecycle"), "owner-6", "OWNER");
+        given().contentType(ContentType.JSON).body(FULL_PITCH)
+                .when().put("/projects/" + project + "/pitch").then().statusCode(200);
+
+        moveTo(project, "PITCHED", 200);
+        moveTo(project, "SHIPPED", 409); // it was never bet on
+        moveTo(project, "BET", 200);
+        moveTo(project, "SHIPPED", 200);
+        given().when().get("/projects/" + project).then().statusCode(200).body("pitchStatus", equalTo("SHIPPED"));
+        moveTo(project, "SHAPING", 409);
+    }
 }

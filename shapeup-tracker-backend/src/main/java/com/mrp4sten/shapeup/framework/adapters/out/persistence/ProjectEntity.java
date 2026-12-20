@@ -1,7 +1,10 @@
 package com.mrp4sten.shapeup.framework.adapters.out.persistence;
 
 import jakarta.persistence.Column;
+import com.mrp4sten.shapeup.domain.model.PitchStatus;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -43,6 +46,10 @@ public class ProjectEntity {
 
     @Column(name = "no_gos", nullable = false)
     private String noGos;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pitch_status", nullable = false, length = 16)
+    private PitchStatus pitchStatus;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

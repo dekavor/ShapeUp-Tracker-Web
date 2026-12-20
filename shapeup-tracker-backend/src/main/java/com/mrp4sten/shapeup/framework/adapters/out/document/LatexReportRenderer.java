@@ -44,6 +44,7 @@ public class LatexReportRenderer implements ReportRendererPort {
 
         out.append("\\title{").append(escape(report.project().getName())).append("\\\\[0.3em]\\large Project documentation}\n")
                 .append("\\author{}\n\\date{\\today}\n\\begin{document}\n\\maketitle\n")
+                .append("\\textbf{Status:} ").append(statusLabel(report.project().getPitchStatus())).append(" \\quad ")
                 .append("\\textbf{Appetite:} ").append(weeks).append(weeks == 1 ? " week" : " weeks")
                 .append(" \\quad \\textbf{Use cases:} ").append(report.sections().size())
                 .append(" \\quad \\textbf{Estimated effort:} ").append(hours).append(" h\n\n");
@@ -161,6 +162,12 @@ public class LatexReportRenderer implements ReportRendererPort {
                     .append(" & ").append(task.getProgress()).append("\\% \\\\\n\\addlinespace\n");
         }
         out.append("\\bottomrule\n\\end{longtable}\n\n");
+    }
+
+    /** SHAPING becomes Shaping, and so on. */
+    static String statusLabel(com.mrp4sten.shapeup.domain.model.PitchStatus status) {
+        String name = status.name();
+        return name.charAt(0) + name.substring(1).toLowerCase(java.util.Locale.ROOT);
     }
 
     /** Each non-blank line of a long text becomes its own paragraph. */

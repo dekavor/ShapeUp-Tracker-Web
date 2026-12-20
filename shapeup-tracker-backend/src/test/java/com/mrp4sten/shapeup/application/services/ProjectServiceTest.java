@@ -18,6 +18,7 @@ import com.mrp4sten.shapeup.domain.exception.AccessDeniedException;
 import com.mrp4sten.shapeup.domain.exception.InvalidProjectException;
 import com.mrp4sten.shapeup.domain.exception.ProjectNotFoundException;
 import com.mrp4sten.shapeup.domain.model.Pitch;
+import com.mrp4sten.shapeup.domain.model.PitchStatus;
 import com.mrp4sten.shapeup.domain.model.Project;
 import com.mrp4sten.shapeup.domain.model.ProjectRole;
 import com.mrp4sten.shapeup.domain.model.ProjectWithRole;
@@ -45,7 +46,7 @@ class ProjectServiceTest {
     }
 
     private static Project stored(int id, String name, int weeks) {
-        return Project.restore(id, name, weeks, Pitch.EMPTY, Instant.EPOCH, Instant.EPOCH);
+        return Project.restore(id, name, weeks, Pitch.EMPTY, PitchStatus.SHAPING, Instant.EPOCH, Instant.EPOCH);
     }
 
     /** Project {@code id} exists and alice has {@code role} in it. */
@@ -57,7 +58,7 @@ class ProjectServiceTest {
     @Test
     void createMakesTheCreatorItsOwner() {
         when(repository.save(any(Project.class)))
-                .thenAnswer(call -> Project.restore(5, "Billing", 6, Pitch.EMPTY, Instant.EPOCH, Instant.EPOCH));
+                .thenAnswer(call -> Project.restore(5, "Billing", 6, Pitch.EMPTY, PitchStatus.SHAPING, Instant.EPOCH, Instant.EPOCH));
 
         ProjectWithRole created = service.create("  Billing ", null);
 

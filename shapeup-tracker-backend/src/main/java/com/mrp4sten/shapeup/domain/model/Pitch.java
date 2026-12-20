@@ -18,6 +18,11 @@ public record Pitch(String problem, String solution, String rabbitHoles, String 
         noGos = clean("noGos", noGos);
     }
 
+    /** Every part is written: a pitch is not ready for the betting table before that. */
+    public boolean isComplete() {
+        return !problem.isEmpty() && !solution.isEmpty() && !rabbitHoles.isEmpty() && !noGos.isEmpty();
+    }
+
     private static String clean(String field, String value) {
         if (value == null || value.isBlank()) {
             return "";

@@ -18,6 +18,9 @@ import { PROJECT_LIMITS, Project, ProjectInput } from '../../core/models/project
       <label class="block">
         <span class="label">Appetite (weeks)</span>
         <input class="input" type="number" formControlName="appetiteWeeks" />
+        @if (form.controls.appetiteWeeks.disabled) {
+          <p class="muted text-xs">Frozen: the pitch is no longer being shaped.</p>
+        }
         @if (showError('appetiteWeeks')) {
           <p class="field-error">Between {{ limits.appetiteMin }} and {{ limits.appetiteMax }} weeks.</p>
         }
@@ -50,6 +53,10 @@ export class ProjectForm implements OnInit {
     const initial = this.initial();
     if (initial) {
       this.form.setValue({ name: initial.name, appetiteWeeks: initial.appetiteWeeks });
+      // The appetite is part of what gets bet on, so it only changes while the pitch is being shaped
+      if (initial.pitchStatus !== 'SHAPING') {
+        this.form.controls.appetiteWeeks.disable();
+      }
     }
   }
 
