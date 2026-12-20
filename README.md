@@ -2,6 +2,20 @@
 
 A small, complete template for a full-stack project: a contract-first REST API and an Angular client.
 
+![Project overview with its progress and hill chart](docs/images/overview.png)
+
+Move a task along the hill to show whether it is still being figured out or being built:
+
+![Dragging a task over the hill chart](docs/images/hill-chart.gif)
+
+| Projects and their pitch status | The Shape Up pitch |
+| --- | --- |
+| ![List of projects](docs/images/projects.png) | ![Pitch of a project](docs/images/pitch.png) |
+
+![Tasks of a use case with assignees, tags and progress](docs/images/tasks.png)
+
+The screenshots use made-up data: [`scripts/demo-data.sql`](scripts/demo-data.sql) loads it on a local setup.
+
 ```
 db/                          PostgreSQL schema (source of truth for the database)
 shapeup-tracker-backend/     Quarkus API, hexagonal architecture
