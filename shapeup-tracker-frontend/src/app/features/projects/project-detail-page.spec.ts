@@ -249,6 +249,17 @@ describe('ProjectDetailPage', () => {
       expect(el().textContent).toContain('frozen');
     });
 
+    it('suggests reshaping only when that move exists', async () => {
+      projects.projects[0] = { ...projects.projects[0], pitch: complete, pitchStatus: 'PITCHED' };
+      await render('1', 'pitch');
+      expect(el().textContent).toContain('Move it back to shaping');
+
+      projects.projects[0] = { ...projects.projects[0], pitchStatus: 'BET' };
+      await render('1', 'pitch');
+      expect(el().textContent).toContain('frozen');
+      expect(el().textContent).not.toContain('Move it back to shaping');
+    });
+
     it('lets the owner bet after confirming', async () => {
       projects.projects[0] = { ...projects.projects[0], pitch: complete, pitchStatus: 'PITCHED' };
       const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);

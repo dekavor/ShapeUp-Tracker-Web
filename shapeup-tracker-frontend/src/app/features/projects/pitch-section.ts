@@ -44,7 +44,10 @@ import { PitchStatusBadge } from '../../shared/pitch-status-badge';
       }
     </div>
     @if (!editing() && editable() && !shaping() && project().pitchStatus !== 'SHIPPED') {
-      <p class="muted mb-3 text-xs">The pitch and appetite are frozen: they are what was pitched. Move it back to shaping to change them.</p>
+      <p class="muted mb-3 text-xs">
+        The pitch and appetite are frozen: they are what was pitched.
+        @if (canReshape()) { Move it back to shaping to change them. }
+      </p>
     }
     @if (!editing() && shaping() && moves().length > 0 && !complete()) {
       <p class="muted mb-3 text-xs">Write all four parts to pitch it.</p>
@@ -107,6 +110,8 @@ export class PitchSection {
   protected readonly shaping = computed(() => this.project().pitchStatus === 'SHAPING');
   protected readonly complete = computed(() => isPitchComplete(this.project().pitch));
   protected readonly moves = computed(() => pitchMoves(this.project().pitchStatus, this.role()));
+  /** A bet pitch cannot go back to shaping, so the page must not suggest it. */
+  protected readonly canReshape = computed(() => this.moves().some((move) => move.to === 'SHAPING'));
   protected readonly parts = PITCH_PARTS;
   protected readonly groups = [
     { title: 'Problem', parts: PITCH_PARTS.filter((p) => p.key === 'problem') },
